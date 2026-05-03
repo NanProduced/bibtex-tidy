@@ -56,6 +56,19 @@ export type BibTeXTidyOptions = {
 	 */
 	months?: boolean;
 	/**
+	 * Expand @string macros
+	 *
+	 * Expand @string macros to their actual values. Concatenations (#) are merged into a single string.
+	 * Month constants (jan-dec) are not expanded. Circular references will produce a warning.
+	 */
+	expandStrings?: boolean;
+	/**
+	 * Remove @string blocks after expansion
+	 *
+	 * Remove the original @string blocks after expanding them. Only applicable when --expand-strings is used.
+	 */
+	removeStrings?: boolean;
+	/**
 	 * Indent with spaces
 	 *
 	 * Indent all fields with the specified number of spaces. Ignored if tab is set.

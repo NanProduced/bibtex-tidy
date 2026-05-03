@@ -51,6 +51,17 @@ OPTIONS
         Convert all months to three letter abbreviations (jan,
         feb, etc).
         
+    --expand-strings
+        Expand @string macros to their actual values.
+        Concatenations (#) are merged into a single string.
+        
+        Month constants (jan-dec) are not expanded. Circular
+        references will produce a warning.
+        
+    --remove-strings
+        Remove the original @string blocks after expanding them.
+        Only applicable when --expand-strings is used.
+        
     --space
         Indent all fields with the specified number of spaces.
         Ignored if tab is set.

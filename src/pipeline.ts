@@ -6,6 +6,7 @@ import { createDropAllCapsTransform } from "./transforms/dropAllCaps.ts";
 import { createEncloseBracesTransform } from "./transforms/encloseBraces.ts";
 import { createEncodeUrlsTransform } from "./transforms/encodeUrls.ts";
 import { createEscapeCharactersTransform } from "./transforms/escapeCharacters.ts";
+import { createExpandStringsTransform } from "./transforms/expandStrings.ts";
 import { createFieldCommasTransform } from "./transforms/fieldCommas.ts";
 import { createFormatPageRangeTransform } from "./transforms/formatPageRange.ts";
 import { createGenerateKeysTransform } from "./transforms/generateKeys.ts";
@@ -56,6 +57,11 @@ export function generateTransformPipeline(
 	options: OptionsNormalized,
 ): Transform[] {
 	const pipeline: Transform[] = [];
+	if (options.expandStrings) {
+		pipeline.push(
+			createExpandStringsTransform(options.removeStrings ?? false),
+		);
+	}
 	if (options.months) {
 		pipeline.push(createAbbreviateMonthsTransform());
 	}

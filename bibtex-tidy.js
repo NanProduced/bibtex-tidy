@@ -455,6 +455,29 @@ var optionDefinitions = [
     defaultValue: false
   },
   {
+    key: "expandStrings",
+    cli: { "--expand-strings": true },
+    toCLI: /* @__PURE__ */ __name((val) => val ? "--expand-strings" : void 0, "toCLI"),
+    title: "Expand @string macros",
+    description: [
+      "Expand @string macros to their actual values. Concatenations (#) are merged into a single string.",
+      "Month constants (jan-dec) are not expanded. Circular references will produce a warning."
+    ],
+    type: "boolean",
+    defaultValue: false
+  },
+  {
+    key: "removeStrings",
+    cli: { "--remove-strings": true },
+    toCLI: /* @__PURE__ */ __name((val) => val ? "--remove-strings" : void 0, "toCLI"),
+    title: "Remove @string blocks after expansion",
+    description: [
+      "Remove the original @string blocks after expanding them. Only applicable when --expand-strings is used."
+    ],
+    type: "boolean",
+    defaultValue: false
+  },
+  {
     key: "space",
     cli: {
       "--space": /* @__PURE__ */ __name((args) => args.length > 0 ? Number(args[0]) : true, "--space")
@@ -3858,6 +3881,358 @@ function escapeCharacters(value) {
 }
 __name(escapeCharacters, "escapeCharacters");
 
+// src/transforms/expandStrings.ts
+var MONTH_CONSTANTS = /* @__PURE__ */ new Set([
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec"
+]);
+function createExpandStringsTransform(removeStrings) {
+  return {
+    name: "expand-strings",
+    dependencies: [],
+    apply: /* @__PURE__ */ __name((astProxy) => {
+      const warnings = [];
+      const root = astProxy.root();
+      const stringMacros = parseStringMacros(root);
+      const macroMap = /* @__PURE__ */ new Map();
+      for (const macro of stringMacros) {
+        macroMap.set(macro.name.toLowerCase(), macro.parts);
+      }
+      const expandedCache = /* @__PURE__ */ new Map();
+      const visited = /* @__PURE__ */ new Set();
+      for (const field of astProxy.fields()) {
+        const result = expandFieldValue(
+          field,
+          macroMap,
+          expandedCache,
+          visited,
+          warnings
+        );
+        if (result.modified) {
+          astProxy.invalidateField(field);
+        }
+      }
+      if (removeStrings) {
+        removeStringBlocks(root);
+      }
+      return warnings.length > 0 ? warnings : void 0;
+    }, "apply")
+  };
+}
+__name(createExpandStringsTransform, "createExpandStringsTransform");
+function parseStringMacros(root) {
+  const macros = [];
+  for (const child of root.children) {
+    if (child.type === "block" && child.block?.type === "string") {
+      const stringNode = child.block;
+      const macro = parseStringNode(stringNode);
+      if (macro) {
+        macros.push(macro);
+      }
+    }
+  }
+  return macros;
+}
+__name(parseStringMacros, "parseStringMacros");
+function parseStringNode(stringNode) {
+  const raw = stringNode.raw;
+  const nameMatch = raw.match(/@string\s*[\{(]\s*([a-zA-Z0-9_]+)\s*=/i);
+  if (!nameMatch || nameMatch[1] === void 0) return void 0;
+  const name = nameMatch[1];
+  const matchIndex = nameMatch.index ?? 0;
+  const afterEquals = raw.slice(matchIndex + nameMatch[0].length);
+  const parts = parseStringValue(afterEquals);
+  return { name, parts };
+}
+__name(parseStringNode, "parseStringNode");
+function parseStringValue(input) {
+  const parts = [];
+  let i = 0;
+  const skipWhitespace = /* @__PURE__ */ __name(() => {
+    while (i < input.length) {
+      const char = input[i];
+      if (char === void 0 || !/\s/.test(char)) break;
+      i++;
+    }
+  }, "skipWhitespace");
+  while (i < input.length) {
+    skipWhitespace();
+    if (i >= input.length) break;
+    const char = input[i];
+    if (char === void 0) break;
+    if (char === "{") {
+      const result = parseBraced(input, i);
+      parts.push({ type: "braced", value: result.value });
+      i = result.end;
+    } else if (char === '"') {
+      const result = parseQuoted(input, i);
+      parts.push({ type: "quoted", value: result.value });
+      i = result.end;
+    } else if (/[a-zA-Z0-9_]/.test(char)) {
+      const start = i;
+      while (i < input.length) {
+        const c = input[i];
+        if (c === void 0 || !/[a-zA-Z0-9_]/.test(c)) break;
+        i++;
+      }
+      const value = input.slice(start, i);
+      if (value) {
+        parts.push({ type: "literal", value });
+      }
+    } else if (char === "#") {
+      i++;
+      continue;
+    } else if (char === "}" || char === ")") {
+      break;
+    } else {
+      i++;
+    }
+  }
+  return parts;
+}
+__name(parseStringValue, "parseStringValue");
+function parseBraced(input, start) {
+  let depth = 0;
+  let i = start;
+  let value = "";
+  while (i < input.length) {
+    if (input[i] === "{") {
+      if (depth > 0) value += input[i];
+      depth++;
+    } else if (input[i] === "}") {
+      depth--;
+      if (depth === 0) {
+        i++;
+        break;
+      }
+      value += input[i];
+    } else {
+      value += input[i];
+    }
+    i++;
+  }
+  return { value, end: i };
+}
+__name(parseBraced, "parseBraced");
+function parseQuoted(input, start) {
+  let i = start + 1;
+  let value = "";
+  let braceDepth = 0;
+  while (i < input.length) {
+    if (input[i] === "{") {
+      braceDepth++;
+      value += input[i];
+    } else if (input[i] === "}") {
+      braceDepth--;
+      value += input[i];
+    } else if (input[i] === '"' && braceDepth === 0) {
+      i++;
+      break;
+    } else {
+      value += input[i];
+    }
+    i++;
+  }
+  return { value, end: i };
+}
+__name(parseQuoted, "parseQuoted");
+function expandFieldValue(field, macroMap, expandedCache, visited, warnings) {
+  const originalConcat = field.value.concat;
+  const newParts = [];
+  let modified = false;
+  for (const node of originalConcat) {
+    if (node.type === "literal") {
+      const macroName = node.value.toLowerCase();
+      if (MONTH_CONSTANTS.has(macroName)) {
+        newParts.push(node);
+        continue;
+      }
+      const macroParts = macroMap.get(macroName);
+      if (macroParts) {
+        const expanded = expandMacro(
+          macroName,
+          macroMap,
+          expandedCache,
+          new Set(visited),
+          warnings
+        );
+        for (const part of expanded) {
+          newParts.push(createNodeFromPart(part, field.value));
+        }
+        modified = true;
+      } else {
+        newParts.push(node);
+      }
+    } else {
+      newParts.push(node);
+    }
+  }
+  if (modified) {
+    const merged = mergeAdjacentSameTypeNodes(newParts, field.value);
+    field.value.concat = merged;
+  }
+  return { modified };
+}
+__name(expandFieldValue, "expandFieldValue");
+function expandMacro(macroName, macroMap, expandedCache, visited, warnings) {
+  const lowerName = macroName.toLowerCase();
+  if (MONTH_CONSTANTS.has(lowerName)) {
+    return [{ type: "literal", value: macroName }];
+  }
+  if (expandedCache.has(lowerName)) {
+    return expandedCache.get(lowerName);
+  }
+  if (visited.has(lowerName)) {
+    warnings.push({
+      code: "STRING_CYCLE",
+      message: `Circular reference detected in @string macro: ${macroName}`
+    });
+    return [{ type: "literal", value: macroName }];
+  }
+  visited.add(lowerName);
+  const macroParts = macroMap.get(lowerName);
+  if (!macroParts) {
+    return [{ type: "literal", value: macroName }];
+  }
+  const result = [];
+  for (const part of macroParts) {
+    if (part.type === "literal") {
+      const subMacroName = part.value.toLowerCase();
+      const subMacro = macroMap.get(subMacroName);
+      if (subMacro) {
+        const expanded = expandMacro(
+          part.value,
+          macroMap,
+          expandedCache,
+          new Set(visited),
+          warnings
+        );
+        result.push(...expanded);
+      } else if (MONTH_CONSTANTS.has(subMacroName)) {
+        result.push(part);
+      } else {
+        result.push(part);
+      }
+    } else {
+      result.push(part);
+    }
+  }
+  expandedCache.set(lowerName, result);
+  return result;
+}
+__name(expandMacro, "expandMacro");
+function createNodeFromPart(part, parent) {
+  switch (part.type) {
+    case "braced":
+      return {
+        type: "braced",
+        value: part.value,
+        depth: 0,
+        parent
+      };
+    case "quoted":
+      return {
+        type: "quoted",
+        value: part.value,
+        depth: 0,
+        parent
+      };
+    case "literal":
+      return new LiteralNode(parent, part.value);
+  }
+}
+__name(createNodeFromPart, "createNodeFromPart");
+function mergeAdjacentSameTypeNodes(nodes, parent) {
+  if (nodes.length <= 1) return nodes;
+  const result = [];
+  let currentGroup = [];
+  for (const node of nodes) {
+    if (currentGroup.length === 0) {
+      currentGroup.push(node);
+    } else {
+      const lastNode = currentGroup[currentGroup.length - 1];
+      if (!lastNode) {
+        currentGroup.push(node);
+        continue;
+      }
+      const lastType = lastNode.type;
+      const currentType = node.type;
+      if (lastType === "braced" && currentType === "braced" || lastType === "quoted" && currentType === "quoted") {
+        currentGroup.push(node);
+      } else if ((lastType === "braced" || lastType === "quoted") && (currentType === "braced" || currentType === "quoted")) {
+        currentGroup.push(node);
+      } else {
+        flushGroup();
+        currentGroup = [node];
+      }
+    }
+  }
+  flushGroup();
+  function flushGroup() {
+    if (currentGroup.length === 0) return;
+    if (currentGroup.length === 1) {
+      const firstNode = currentGroup[0];
+      if (firstNode) {
+        result.push(firstNode);
+      }
+      currentGroup = [];
+      return;
+    }
+    const hasBraced = currentGroup.some((n) => n.type === "braced");
+    const hasQuoted = currentGroup.some((n) => n.type === "quoted");
+    if (hasBraced && hasQuoted) {
+      const mergedValue = currentGroup.map((n) => n.value).join("");
+      result.push({
+        type: "braced",
+        value: mergedValue,
+        depth: 0,
+        parent
+      });
+    } else if (hasBraced) {
+      const mergedValue = currentGroup.map((n) => n.value).join("");
+      result.push({
+        type: "braced",
+        value: mergedValue,
+        depth: 0,
+        parent
+      });
+    } else if (hasQuoted) {
+      const mergedValue = currentGroup.map((n) => n.value).join("");
+      result.push({
+        type: "quoted",
+        value: mergedValue,
+        depth: 0,
+        parent
+      });
+    } else {
+      result.push(...currentGroup);
+    }
+    currentGroup = [];
+  }
+  __name(flushGroup, "flushGroup");
+  return result;
+}
+__name(mergeAdjacentSameTypeNodes, "mergeAdjacentSameTypeNodes");
+function removeStringBlocks(root) {
+  root.children = root.children.filter((child) => {
+    if (child.type === "block" && child.block?.type === "string") {
+      return false;
+    }
+    return true;
+  });
+}
+__name(removeStringBlocks, "removeStringBlocks");
+
 // src/transforms/fieldCommas.ts
 function createFieldCommasTransform(trailing) {
   return {
@@ -4959,6 +5334,11 @@ function sortPipeline(Transforms) {
 __name(sortPipeline, "sortPipeline");
 function generateTransformPipeline(options) {
   const pipeline = [];
+  if (options.expandStrings) {
+    pipeline.push(
+      createExpandStringsTransform(options.removeStrings ?? false)
+    );
+  }
   if (options.months) {
     pipeline.push(createAbbreviateMonthsTransform());
   }

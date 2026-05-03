@@ -146,6 +146,29 @@ export const optionDefinitions: OptionDefinition[] = [
 		defaultValue: false,
 	},
 	{
+		key: "expandStrings",
+		cli: { "--expand-strings": true },
+		toCLI: (val) => (val ? "--expand-strings" : undefined),
+		title: "Expand @string macros",
+		description: [
+			"Expand @string macros to their actual values. Concatenations (#) are merged into a single string.",
+			"Month constants (jan-dec) are not expanded. Circular references will produce a warning.",
+		],
+		type: "boolean",
+		defaultValue: false,
+	},
+	{
+		key: "removeStrings",
+		cli: { "--remove-strings": true },
+		toCLI: (val) => (val ? "--remove-strings" : undefined),
+		title: "Remove @string blocks after expansion",
+		description: [
+			"Remove the original @string blocks after expanding them. Only applicable when --expand-strings is used.",
+		],
+		type: "boolean",
+		defaultValue: false,
+	},
+	{
 		key: "space",
 		cli: {
 			"--space": (args) => (args.length > 0 ? Number(args[0]) : true),

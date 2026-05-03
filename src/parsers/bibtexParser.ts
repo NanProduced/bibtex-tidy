@@ -58,7 +58,7 @@ class PreambleNode {
 		parent.block = this;
 	}
 }
-class StringNode {
+export class StringNode {
 	type = "string" as const;
 	parent: BlockNode;
 	raw: string;
