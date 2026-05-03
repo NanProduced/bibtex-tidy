@@ -10,6 +10,7 @@ import IndentOptions from "./IndentOptions.svelte";
 import SortingOptions from "./SortingOptions.svelte";
 import ValueOptions from "./ValueOptions.svelte";
 import WhitespaceOptions from "./WhitespaceOptions.svelte";
+import { locale, toggleLocale } from "./i18n.ts";
 
 export let status:
 	| { status: "success"; result: BibTeXTidyResult }
@@ -17,17 +18,27 @@ export let status:
 	| undefined;
 export let running: boolean;
 export let options: OptionsNormalized;
+export let canUndo: boolean;
+export let entriesBefore: number | undefined = undefined;
 
-let dispatch = createEventDispatcher<{ tidy: undefined }>();
+let dispatch = createEventDispatcher<{ tidy: undefined; undo: undefined }>();
+
+function handleToggleLocale() {
+	toggleLocale();
+}
 </script>
 
 <aside id="sidebar">
 	<form on:submit={() => false}>
 		<header class="intro">
-			<h1>BibTeX Tidy</h1>
+			<div class="header-row">
+				<h1>{$locale === 'zh' ? 'BibTeX 整理工具' : 'BibTeX Tidy'}</h1>
+				<button type="button" class="btn lang-toggle" on:click={handleToggleLocale}>
+					🌐 {$locale === 'zh' ? 'EN' : '中文'}
+				</button>
+			</div>
 			<p>
-				This tool tidies bibtex files by fixing inconsistent whitespace,
-				removing duplicates, removing unwanted fields, and sorting entries.
+				{$locale === 'zh' ? '此工具通过修复不一致的空白、移除重复项、删除不需要的字段以及对条目排序来整理 BibTeX 文件。' : 'This tool tidies bibtex files by fixing inconsistent whitespace, removing duplicates, removing unwanted fields, and sorting entries.'}
 			</p>
 			<p>
 				<a class="btn" href="https://github.com/FlamingTempura/bibtex-tidy">
@@ -37,7 +48,7 @@ let dispatch = createEventDispatcher<{ tidy: undefined }>();
 					class="btn"
 					href="https://github.com/FlamingTempura/bibtex-tidy/issues"
 				>
-					Report a bug
+					{$locale === 'zh' ? '报告问题' : 'Report a bug'}
 				</a>
 			</p>
 		</header>
@@ -53,11 +64,18 @@ let dispatch = createEventDispatcher<{ tidy: undefined }>();
 
 	<div class="run">
 		{#if status}
-			<Feedback {options} {status} />
+			<Feedback {options} {status} {entriesBefore} />
 		{/if}
-		<button id="tidy" disabled={running} on:click={() => dispatch('tidy')}>
-			Tidy
-		</button>
+		<div class="button-row">
+			<button id="tidy" disabled={running} on:click={() => dispatch('tidy')}>
+				{$locale === 'zh' ? '整理' : 'Tidy'}
+			</button>
+			{#if canUndo}
+				<button id="undo" on:click={() => dispatch('undo')}>
+					{$locale === 'zh' ? '撤销' : 'Undo'}
+				</button>
+			{/if}
+		</div>
 	</div>
 </aside>
 
@@ -80,6 +98,19 @@ let dispatch = createEventDispatcher<{ tidy: undefined }>();
 		margin: 0 0 16px 0;
 		padding: 0;
 	}
+	.header-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 16px;
+	}
+	.header-row h1 {
+		margin: 0;
+	}
+	.lang-toggle {
+		font-size: 12px;
+		padding: 3px 8px;
+	}
 	.intro {
 		margin-bottom: 20px;
 	}
@@ -88,6 +119,10 @@ let dispatch = createEventDispatcher<{ tidy: undefined }>();
 		padding: 20px;
 		border-top: 1px solid var(--border-color);
 	}
+	.button-row {
+		display: flex;
+		gap: 8px;
+	}
 	#sidebar #tidy {
 		background: var(--light-blue);
 		border: 0;
@@ -95,9 +130,23 @@ let dispatch = createEventDispatcher<{ tidy: undefined }>();
 		font: var(--sans-h1);
 		font-size: 15px;
 		height: 36px;
-		width: 100%;
+		flex: 1;
 		border-radius: 3px;
 		position: relative;
+	}
+	#sidebar #undo {
+		background: var(--dark5);
+		border: 0;
+		color: var(--light2);
+		font: var(--sans-h1);
+		font-size: 15px;
+		height: 36px;
+		flex: 0 0 auto;
+		padding: 0 16px;
+		border-radius: 3px;
+	}
+	#sidebar #undo:hover {
+		background: var(--dark7);
 	}
 	#sidebar #tidy[disabled] {
 		background: var(--dark-gray);

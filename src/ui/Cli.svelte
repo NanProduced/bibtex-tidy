@@ -2,6 +2,7 @@
 import type { OptionsNormalized } from "../optionUtils.ts";
 import { optionsToCLIArgs } from "../optionsToCLIArgs.ts";
 import Collapsible from "./Collapsible.svelte";
+import { t } from "./i18n.ts";
 
 export let options: OptionsNormalized;
 
@@ -14,8 +15,8 @@ $: {
 }
 </script>
 
-<Collapsible title="CLI">
-	<p>To run this configuration on the command line:</p>
+<Collapsible title={$t('cli.title')}>
+	<p>{$t('cli.hint')}</p>
 	<code id="cli">
 		bibtex-tidy {#each args as [key, value]}
 			<span class="opt-name">{key}</span>{#if value && value.length > 0}

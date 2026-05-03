@@ -2,6 +2,7 @@
 import type { OptionsNormalized } from "../optionUtils.ts";
 import Collapsible from "./Collapsible.svelte";
 import Option from "./Option.svelte";
+import { t } from "./i18n.ts";
 
 export let options: OptionsNormalized;
 
@@ -48,14 +49,14 @@ $: {
 }
 </script>
 
-<Collapsible open={true} title="Values">
+<Collapsible open={true} title={$t('values.title')}>
 	<div id="valueOptions"></div>
 
 	<Option option="curly" bind:checked={curly} />
 
 	<Option option="enclosingBraces" bind:checked={enclosingBracesChecked}>
 		<label>
-			Fields to enclose in double braces:
+			{$t('values.enclosingBracesFields')}
 			<textarea
 				name="enclosingBracesList"
 				spellcheck="false"
@@ -63,20 +64,20 @@ $: {
 			></textarea>
 		</label>
 		<p>
-			Space delimited, e.g: <code>title journal</code>.
+			{$t('values.spaceDelimited')} <code>title journal</code>.
 		</p>
 	</Option>
 
 	<Option option="removeBraces" bind:checked={removeBracesChecked}>
 		<label>
-			Remove braces from values of these fields:
+			{$t('values.removeBracesFields')}
 			<textarea
 				name="removeBracesList"
 				spellcheck="false"
 				bind:value={removeBracesValue}
 			></textarea>
 		</label>
-		<p>Space delimited, e.g: <code>title journal</code>.</p>
+		<p>{$t('values.spaceDelimited')} <code>title journal</code>.</p>
 	</Option>
 
 	<Option option="stripEnclosingBraces" bind:checked={stripEnclosingBraces} />
@@ -97,9 +98,9 @@ $: {
 
 	<Option option="maxAuthors" bind:checked={maxAuthorsChecked}>
 		<label>
-			Maximum number of authors:
+			{$t('values.maxAuthorsLabel')}
 			<input name="maxAuthorsNum" type="number" bind:value={maxAuthorsValue} />
 		</label>
-		<p>Author lists longer than this will be truncated to "and others".</p>
+		<p>{$t('values.maxAuthorsHint')}</p>
 	</Option>
 </Collapsible>

@@ -17,3 +17,7 @@ test/.tmp*
 .DS_store
 Notes
 lcov.info
+.trae/
+*.original
+.claude/
+.playwright-mcp/

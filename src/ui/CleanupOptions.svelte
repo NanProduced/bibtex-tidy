@@ -2,6 +2,7 @@
 import type { OptionsNormalized } from "../optionUtils.ts";
 import Collapsible from "./Collapsible.svelte";
 import Option from "./Option.svelte";
+import { t } from "./i18n.ts";
 
 export let options: OptionsNormalized;
 
@@ -33,17 +34,17 @@ $: {
 }
 </script>
 
-<Collapsible title="Clean up" open={true}>
+<Collapsible title={$t('cleanup.title')} open={true}>
 	<Option option="omit" bind:checked={omitChecked}>
-		Fields to omit:
+		{$t('cleanup.fieldsToOmit')}
 		<textarea
 			name="omitList"
 			class="omit"
-			placeholder="e.g. abstract keywords"
+			placeholder={$t('cleanup.omitPlaceholder')}
 			spellcheck="false"
 			bind:value={omitValue}
 		></textarea>
-		<p>Space delimited, e.g: <code>id type publisher author</code></p>
+		<p>{@html $t('cleanup.omitHint')}</p>
 	</Option>
 
 	<Option option="stripComments" bind:checked={stripComments} />
@@ -54,12 +55,12 @@ $: {
 
 	<Option option="generateKeys" bind:checked={generateKeysChecked}>
 		<label>
-			Template:
+			{$t('cleanup.template')}
 			<textarea name="generateKeysTemplate" bind:value={generateKeysValue}></textarea>
 		</label>
 		<p>
 			<a href="./manual/key-generation.html" target="_blank">
-				Template documentation
+				{$t('cleanup.templateDoc')}
 			</a>
 		</p>
 	</Option>

@@ -4,11 +4,10 @@ import { type OptionsNormalized, normalizeOptions } from "../optionUtils.ts";
 import { BibTeXSyntaxError } from "../parsers/bibtexParser.ts";
 import Editor from "./Editor.svelte";
 import Sidebar from "./Sidebar.svelte";
+import DiffView from "./DiffView.svelte";
+import TestCaseLoader from "./TestCaseLoader.svelte";
 import { DEFAULT_BIBTEX } from "./defaultBibtex.ts";
 
-// Unfortunatly when the UI was originally made public it had different
-// defaults to the CLI/JS API. In future it might be good to make the UI
-// consistent.
 const optionDefaults = normalizeOptions({
 	tab: true,
 	align: 13,
@@ -30,15 +29,31 @@ let status:
 	| undefined;
 let error: BibTeXSyntaxError | undefined;
 
+let previousBibtex: string | undefined;
+let diffMode = false;
+let bibtexBefore: string = "";
+let bibtexAfter: string = "";
+let entriesBeforeCount: number | undefined = undefined;
+
+function countEntries(text: string): number {
+	const matches = text.match(/@\w+\s*\{/g);
+	return matches ? matches.length : 0;
+}
+
 function handleTidy() {
 	running = true;
 	status = undefined;
 	error = undefined;
+	diffMode = false;
 	setTimeout(() => {
-		// TODO: requestAnimationFrame
 		try {
+			const before = bibtex;
+			entriesBeforeCount = countEntries(before);
 			const result = tidy(bibtex, options);
-			bibtex = result.bibtex;
+			previousBibtex = before;
+			bibtexBefore = before;
+			bibtexAfter = result.bibtex;
+			diffMode = true;
 			status = { status: "success", result };
 		} catch (e: unknown) {
 			console.error("bibtex parse problem:", e);
@@ -50,6 +65,34 @@ function handleTidy() {
 			running = false;
 		}
 	}, 100);
+}
+
+function handleUndo() {
+	if (previousBibtex !== undefined) {
+		bibtex = previousBibtex;
+		previousBibtex = undefined;
+		diffMode = false;
+		status = undefined;
+	}
+}
+
+function handleAcceptDiff() {
+	bibtex = bibtexAfter;
+	diffMode = false;
+}
+
+function handleRejectDiff() {
+	bibtex = bibtexBefore;
+	diffMode = false;
+	previousBibtex = undefined;
+	status = undefined;
+}
+
+function handleLoadTestCase(bibtexContent: string) {
+	bibtex = bibtexContent;
+	diffMode = false;
+	status = undefined;
+	previousBibtex = undefined;
 }
 
 function getOptionsFromURL(): OptionsNormalized | undefined {
@@ -76,8 +119,20 @@ $: {
 }
 </script>
 
-<Editor bind:bibtex {error} />
-<Sidebar on:tidy={handleTidy} {status} {running} bind:options />
+<div class="editor-area">
+	{#if diffMode}
+		<DiffView
+			before={bibtexBefore}
+			after={bibtexAfter}
+			on:accept={handleAcceptDiff}
+			on:reject={handleRejectDiff}
+		/>
+	{:else}
+		<Editor bind:bibtex {error} />
+	{/if}
+	<TestCaseLoader onLoad={handleLoadTestCase} />
+</div>
+<Sidebar on:tidy={handleTidy} on:undo={handleUndo} {status} {running} bind:options canUndo={previousBibtex !== undefined && !diffMode} entriesBefore={entriesBeforeCount} />
 
 <style>
 	@font-face {
@@ -109,7 +164,6 @@ $: {
 	}
 
 	:global(:root) {
-		/* https://coolors.co/gradient-palette/1c222a-505f69?number=10 */
 		--dark1: #1c222aff;
 		--dark2: #222931ff;
 		--dark3: #283038ff;
@@ -121,7 +175,6 @@ $: {
 		--dark9: #4a5862ff;
 		--dark10: #505f69ff;
 
-		/* https://coolors.co/gradient-palette/eaeaea-968c8d?number=6 */
 		--light1: #eaeaeaff;
 		--light2: #d9d7d7ff;
 		--light3: #c8c4c5ff;
@@ -200,6 +253,13 @@ $: {
 		margin-bottom: 0;
 	}
 
+	.editor-area {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		position: relative;
+		min-width: 0;
+	}
 	:global(.btn) {
 		background: var(--main-bg);
 		border: 1px solid var(--border-color);

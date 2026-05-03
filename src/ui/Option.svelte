@@ -8,6 +8,7 @@ import type { Options, OptionsNormalized } from "../optionUtils.ts";
 import Checkbox from "./Checkbox.svelte";
 import Label from "./Label.svelte";
 import SubOptions from "./SubOptions.svelte";
+import { tOpt } from "./i18n.ts";
 
 export let option: keyof OptionsNormalized;
 export let checked: boolean | undefined = undefined;
@@ -29,7 +30,7 @@ let def = optionDefinitionByKey[option];
 		bind:checked
 		on:change={() => dispatch('change', checked ?? false)}
 	/>
-	{def.title}
+	{$tOpt(option)}
 </Label>
 {#if $$slots.default}
 	{#if checked}

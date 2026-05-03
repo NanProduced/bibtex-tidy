@@ -5,6 +5,7 @@ import Collapsible from "./Collapsible.svelte";
 import Label from "./Label.svelte";
 import Option from "./Option.svelte";
 import Radio from "./Radio.svelte";
+import { t } from "./i18n.ts";
 
 export let options: OptionsNormalized;
 
@@ -31,24 +32,24 @@ $: {
 }
 </script>
 
-<Collapsible title="Duplicates" open={true}>
+<Collapsible title={$t('duplicates.title')} open={true}>
 	<Option option="duplicates" bind:checked={duplicateCheckChecked}>
-		<p>What to check:</p>
+		<p>{$t('duplicates.whatToCheck')}</p>
 		<Label>
 			<Checkbox name="uniqKEY" bind:checked={duplicateCheckKey} />
-			Matching Keys
+			{$t('duplicates.matchingKeys')}
 		</Label>
 		<Label>
 			<Checkbox name="uniqDOI" bind:checked={duplicateCheckDOI} />
-			Matching DOIs
+			{$t('duplicates.matchingDois')}
 		</Label>
 		<Label>
 			<Checkbox name="uniqCIT" bind:checked={duplicateCheckCitation} />
-			Similar author and title
+			{$t('duplicates.similarAuthorTitle')}
 		</Label>
 		<Label>
 			<Checkbox name="uniqABS" bind:checked={duplicateCheckAbstract} />
-			Similar abstracts
+			{$t('duplicates.similarAbstracts')}
 		</Label>
 	</Option>
 
@@ -56,35 +57,33 @@ $: {
 		<Label>
 			<Radio name="mergeStrategy" value="combine" bind:group={mergeValue} />
 			<span>
-				<strong>Combine</strong><br />
+				<strong>{$t('duplicates.combine')}</strong><br />
 				<small>
-					Keep original entry and merge in fields of duplicates if they do not
-					already exist
+					{$t('duplicates.combineDesc')}
 				</small>
 			</span>
 		</Label>
 		<Label>
 			<Radio name="mergeStrategy" value="overwrite" bind:group={mergeValue} />
 			<span>
-				<strong>Overwrite</strong><br />
+				<strong>{$t('duplicates.overwrite')}</strong><br />
 				<small>
-					Keep original entry and merge in fields of duplicates, overwriting
-					existing fields if they exist
+					{$t('duplicates.overwriteDesc')}
 				</small>
 			</span>
 		</Label>
 		<Label>
 			<Radio name="mergeStrategy" value="first" bind:group={mergeValue} />
 			<span>
-				<strong>First</strong><br />
-				<small>Only keep the original entry</small>
+				<strong>{$t('duplicates.first')}</strong><br />
+				<small>{$t('duplicates.firstDesc')}</small>
 			</span>
 		</Label>
 		<Label>
 			<Radio name="mergeStrategy" value="last" bind:group={mergeValue} />
 			<span>
-				<strong>Last</strong><br />
-				<small>Only keep the last found duplicate</small>
+				<strong>{$t('duplicates.last')}</strong><br />
+				<small>{$t('duplicates.lastDesc')}</small>
 			</span>
 		</Label>
 	</Option>

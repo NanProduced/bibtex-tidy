@@ -8,11 +8,12 @@ export let options: OptionsNormalized;
 export let status:
 	| { status: "success"; result: BibTeXTidyResult }
 	| { status: "error"; error: unknown };
+export let entriesBefore: number | undefined = undefined;
 </script>
 
 <div role="alert">
 	{#if status.status === 'success'}
-		<FeedbackSuccess {options} result={status.result} />
+		<FeedbackSuccess {options} result={status.result} {entriesBefore} />
 	{:else}
 		<FeedbackError error={status.error} />
 	{/if}

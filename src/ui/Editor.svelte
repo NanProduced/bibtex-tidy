@@ -19,6 +19,7 @@ import {
 	bibtexLanguage,
 	bibtexSyntaxHighlighting,
 } from "./codemirrorExtensions/index.ts";
+import { t } from "./i18n.ts";
 
 export let bibtex: string;
 export let error: BibTeXSyntaxError | undefined;
@@ -45,30 +46,23 @@ onMount(() => {
 
 				highlightActiveLineGutter(),
 
-				// For dragging text onto the editor
 				dropCursor(),
 
 				EditorState.allowMultipleSelections.of(true),
 
 				EditorView.contentAttributes.of({
-					"aria-label": "BibTeX Editor",
+					"aria-label": $t('editor.ariaLabel'),
 				}),
 
-				// Highlight matching brackets
 				bracketMatching(),
 
-				// Replace native selection with customisable one (e.g. background
-				// color)
 				drawSelection(),
 
 				bibtexLanguage(),
 				bibtexSyntaxHighlighting(),
 
 				keymap.of([...historyKeymap, indentWithTab]),
-				// Enables undo/redo. Without this, codemirror completely bugs out on
-				// undo/redo
 				history(),
-				// Listen for changes and propagate to state
 				onUpdate,
 
 				lintCompartment.of([]),
@@ -78,7 +72,6 @@ onMount(() => {
 
 	cmEditor.focus();
 
-	// make editor available for tests
 	window.cmEditor = cmEditor;
 });
 
@@ -90,7 +83,7 @@ $: {
 					const line = cmEditor.state.doc.line(error.line);
 					const from = line.from;
 					const to = line.to;
-					return [{ from, to, severity: "error", message: "Syntax Error" }];
+					return [{ from, to, severity: "error", message: $t('editor.syntaxError') }];
 				}
 				return [];
 			}),
@@ -99,7 +92,6 @@ $: {
 }
 
 $: {
-	// update editor content from incoming state
 	if (cmEditor && bibtex !== cmEditor.state.doc.toString()) {
 		cmEditor.dispatch({
 			changes: { from: 0, to: cmEditor.state.doc.length, insert: bibtex },

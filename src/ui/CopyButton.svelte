@@ -2,6 +2,7 @@
 let resetCopyBtnTimeout: ReturnType<typeof setTimeout>;
 let showAsCopied = false;
 export let bibtex: string;
+import { t } from "./i18n.ts";
 
 const handleCopy = () => {
 	navigator.clipboard
@@ -14,7 +15,7 @@ const handleCopy = () => {
 			}, 3000);
 		})
 		.catch(() => {
-			alert("Failed to copy");
+			alert($t('copy.failed'));
 		});
 };
 </script>
@@ -22,8 +23,8 @@ const handleCopy = () => {
 <button
 	class="btn"
 	id="copy"
-	title="Copy bibtex"
-	aria-label="Copy bibtex"
+	title={$t('copy.copyBibtex')}
+	aria-label={$t('copy.copyBibtex')}
 	on:click={handleCopy}
 	class:copied={showAsCopied}
 >
@@ -32,6 +33,11 @@ const handleCopy = () => {
 			d="M704 896H64V320h640v192h64V192c0-35-29-64-64-64H512C512 57 455 0 384 0S256 57 256 128H64c-35 0-64 29-64 64v704c0 35 29 64 64 64h640c35 0 64-29 64-64V768h-64v128zM192 192h64s64-29 64-64 29-64 64-64 64 29 64 64 32 64 64 64h64s64 29 64 64H128c0-39 28-64 64-64zm-64 512h128v-64H128v64zm448-128V448L320 640l256 192V704h320V576H576zM128 832h192v-64H128v64zm320-448H128v64h320v-64zM256 512H128v64h128v-64z"
 		/>
 	</svg>
+	{#if showAsCopied}
+		<span class="copy-text">{$t('copy.copied')}</span>
+	{:else}
+		<span class="copy-text">{$t('copy.copy')}</span>
+	{/if}
 </button>
 
 <style>
@@ -48,9 +54,9 @@ const handleCopy = () => {
 		padding: 8px 8px 8px 12px;
 		transition: width 0.5s ease;
 		width: 40px;
+		overflow: hidden;
 	}
-	#copy:after {
-		content: 'Copy';
+	.copy-text {
 		overflow: hidden;
 		white-space: nowrap;
 		text-indent: 6px;
@@ -60,9 +66,6 @@ const handleCopy = () => {
 	}
 	#copy.copied {
 		width: 110px;
-	}
-	#copy.copied:after {
-		content: 'Copied!';
 	}
 	#copy svg {
 		fill: currentColor;

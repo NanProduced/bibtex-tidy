@@ -1,5 +1,6 @@
 <script lang="ts">
 import { BibTeXSyntaxError } from "../parsers/bibtexParser.ts";
+import { t } from "./i18n.ts";
 export let error: unknown;
 </script>
 
@@ -22,17 +23,17 @@ export let error: unknown;
 
 	<div class="text">
 		{#if error instanceof BibTeXSyntaxError}
-			<strong>There's a problem with the bibtex</strong><br />
-			{error.name} on line {error.line} column {error.column}<br />
+			<strong>{$t('feedback.bibtexProblem')}</strong><br />
+			{error.name} {$t('feedback.onLine')} {error.line} {$t('feedback.column')} {error.column}<br />
 			{#if error.hint}
 				{error.hint}
 			{:else}
-				Unexpected {JSON.stringify(error.char)} in {error.node.type}.
+				{$t('feedback.unexpected')} {JSON.stringify(error.char)} {$t('feedback.in')} {error.node.type}.
 			{/if}
 		{:else}
-			<strong>There's a problem with the bibtex</strong><br />
-			Unknown error: {error}<br />
-			This is probably a bug.
+			<strong>{$t('feedback.bibtexProblem')}</strong><br />
+			{$t('feedback.unknownError')} {error}<br />
+			{$t('feedback.probablyBug')}
 		{/if}
 	</div>
 </div>

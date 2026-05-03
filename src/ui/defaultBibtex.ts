@@ -1,4 +1,4 @@
-export const DEFAULT_BIBTEX = `Click Tidy to clean up the entries below      
+export const DEFAULT_BIBTEX = `点击\u201C整理\u201D按钮清理以下条目      
 @Book{sweig42,
   Author =	 { Stefa{n} Sweig },
   title =	 { The impossible book },

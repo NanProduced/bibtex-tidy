@@ -3,6 +3,7 @@ import { DEFAULT_FIELD_SORT, DEFAULT_SORT } from "../optionDefinitions.ts";
 import type { OptionsNormalized } from "../optionUtils.ts";
 import Collapsible from "./Collapsible.svelte";
 import Option from "./Option.svelte";
+import { t } from "./i18n.ts";
 
 export let options: OptionsNormalized;
 
@@ -25,38 +26,29 @@ $: {
 }
 </script>
 
-<Collapsible title="Sorting" open={true}>
+<Collapsible title={$t('sorting.title')} open={true}>
 	<Option option="sort" bind:checked={sortChecked}>
 		<label>
-			Fields to sort by:
+			{$t('sorting.sortBy')}
 			<textarea name="sortList" spellcheck="false" bind:value={sortValue}></textarea>
 		</label>
 		<p>
-			Space delimited, e.g: <code>key type publisher author</code>. For
-			descending order, prefix the field name with a dash, e.g.
-			<code>-year author</code>.
+			{@html $t('sorting.sortByHint')}
 		</p>
 		<p>
-			In addition to field names, you can use <code>key</code> to sort by
-			citation key,
-			<code>type</code> to sort by entry type (@article, @misc, etc), and
-			<code>special</code> to sort special entries (@string, @preamble, @xdata, and
-			@set) to the top.
+			{@html $t('sorting.sortByExtra')}
 		</p>
 	</Option>
 
 	<Option option="sortFields" bind:checked={sortFieldsChecked}>
 		<label>
-			Field order:
+			{$t('sorting.fieldOrder')}
 			<textarea
 				name="sortFieldList"
 				spellcheck="false"
 				bind:value={sortFieldsValue}
 			></textarea>
 		</label>
-		<p>Space delimited, e.g: <code>title author year</code></p>
+		<p>{@html $t('sorting.fieldOrderHint')}</p>
 	</Option>
 </Collapsible>
-
-<style>
-</style>
